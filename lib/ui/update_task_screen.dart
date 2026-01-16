@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_1/data/model/task.dart';
 import 'package:flutter_app_1/data/repo/task_repo_fake_impl.dart';
-import 'package:flutter_app_1/data/repo/task_repo_fire_impl.dart';
+import 'package:flutter_app_1/data/repo/task_repo_sqlite.dart';
 import 'package:go_router/go_router.dart';
 
 class UpdateTaskScreen extends StatefulWidget {
@@ -13,10 +13,11 @@ class UpdateTaskScreen extends StatefulWidget {
 }
 
 class _UpdateTaskScreen extends State<UpdateTaskScreen> {
-  final repo = TaskRepoFireImpl();
+  final repo = TaskRepoSqlite();
   Task? task;
   final titleController = TextEditingController();
   final descController = TextEditingController();
+  int? taskId = 0;
   String? _titleError, _descError;
 
   @override
@@ -31,6 +32,7 @@ class _UpdateTaskScreen extends State<UpdateTaskScreen> {
       setState(() { // we need set state here so after async operation the ui knows to update
         titleController.text = task!.title;
         descController.text = task!.desc;
+        taskId = task!.id;
       });
     }
   }
@@ -49,7 +51,7 @@ class _UpdateTaskScreen extends State<UpdateTaskScreen> {
       return;
     }
     task = Task(
-      docId: widget.id,
+      id: taskId,
       title: titleController.text,
       desc: descController.text,
     );

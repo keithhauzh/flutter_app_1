@@ -1,61 +1,58 @@
-import 'package:flutter_app_1/data/model/extra.dart';
-
 class Task {
   int? id;
-  String? docId;
   final String title;
   final String desc;
+  final int priority;
   final bool status;
-  Extra? extra;
+
+  static const TABLE_NAME = "tasks";
 
   Task({
     this.id,
-    this.docId,
     required this.title,
     required this.desc,
     this.status = false,
-    this.extra,
-  }) {
-    extra = Extra.random();
-  }
+    this.priority = 0,
+  });
 
   Task copy({
     int? id,
-    String? docId,
     String? title,
     String? desc,
     bool? status,
+    int? priority,
   }) {
     return Task(
       id: id ?? this.id,
-      docId: docId ?? this.docId,
       title: title ?? this.title,
       desc: desc ?? this.desc,
       status: status ?? this.status,
-      extra: extra,
+      priority: priority ?? this.priority,
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
+      "id": id,
       "title": title,
       "desc": desc,
-      "status": status,
-      "extra": extra?.toMap(),
+      "status": status ? 1 : 0,
+      "priority": priority,
     };
   }
 
   static Task fromMap(Map<String, dynamic> map) {
     return Task(
+      id: map["id"] ?? 0,
       title: map["title"] ?? "",
       desc: map["desc"] ?? "",
-      status: map["status"] ?? false,
-      extra: Extra.fromMap(map["extra"] ?? {}),
+      priority: map["priority"] ?? 0,
+      status: (map["status"] == 1) ? true : false,
     );
   }
 
   @override
   String toString() {
-    return "Task($id, $title, $desc, $status)";
+    return "Task($id, $title, $desc, $status, $priority)";
   }
 }

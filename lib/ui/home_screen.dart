@@ -1,85 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_1/data/repo/task_repo.dart';
 import 'package:flutter_app_1/data/repo/task_repo_fake_impl.dart';
-import 'package:flutter_app_1/data/repo/task_repo_fire_impl.dart';
+import 'package:flutter_app_1/data/repo/task_repo_sqlite.dart';
 import 'package:flutter_app_1/navigation/navigation.dart';
 import 'package:go_router/go_router.dart';
 import '../data/model/task.dart';
 
-const IconData delete = IconData(0xe1b9, fontFamily: 'MaterialIcons');
+const Icon deleteIcon = Icon(
+  IconData(0xe1b9, fontFamily: 'MaterialIcons'),
+  color: Color.from(alpha: 1.0, red: 1.0, green: 0.0, blue: 0.0),
+);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // final repo = TaskRepoFakeImpl();
-  final repo = TaskRepoFireImpl();
+  final repo = TaskRepoSqlite();
   List<Task> tasks = [];
 
-  // @override
-  // void initState() {
-  //   _refresh();
-  //   super.initState();
-  // }
-
-  // void _refresh() {
-  //   setState(() {
-  //     tasks = repo.getAllTasks();
-  //   });
-  // }
-
-  // void _navigateToAdd() async {
-  //   final refresh = await context.pushNamed(Screen.add.name);
-  //   if (refresh == true) {
-  //     _refresh();
-  //   }
-  // }
-
-  // void _navigateToUpdate(int id) async {
-  //   final refresh = await context.pushNamed(
-  //     Screen.update.name,
-  //     pathParameters: {"id": id.toString()},
-  //   );
-  //   if (refresh == true) {
-  //     _refresh();
-  //   }
-  // }
-
-  // @override
-  // Widget build(BuildContext context) {
-  //   return Scaffold(
-  //     floatingActionButton: FloatingActionButton(
-  //       onPressed: _navigateToAdd,
-  //       child: const Icon(Icons.add),
-  //     ),
-  //     body: ListView.builder(
-  //       itemCount: tasks.length,
-  //       itemBuilder: (_, index) => TaskItem(
-  //         task: tasks[index],
-  //         onClickItem: (task) => _navigateToUpdate(task.id!),
-  //       ),
-  //     ),
-  //   );
-  // }
-
-  void _navigateToAdd() {
-    context.pushNamed(Screen.add.name);
+  @override
+  void initState() {
+    _refresh();
+    super.initState();
   }
 
-  void _navigateToUpdate(String id) {
-    context.pushNamed(Screen.update.name, pathParameters: {"id": id});
+  void _refresh() async {
+    final res = await repo.getAllTasks();
+    setState(() {
+      tasks = res;
+    });
   }
 
-  void _deleteTask(Task task) async {
-    final String? id = task.docId;
-    if (id == null) {
-      throw Exception("doc id is null");
+  void _navigateToAdd() async {
+    final refresh = await context.pushNamed(Screen.add.name);
+    if (refresh == true) {
+      _refresh();
     }
-    await repo.deleteTask(id);
+  }
+
+  void _navigateToUpdate(int? id) async {
+    final refresh = await context.pushNamed(
+      Screen.update.name,
+      pathParameters: {"id": id.toString()},
+    );
+    if (refresh == true) {
+      _refresh();
+    }
+  }
+
+  void _onDelete(int? id) async {
+    if (id != null) {
+      await repo.delete(id);
+      _refresh();
+    } else {
+      throw Exception("the id of the task you want to delete is null bro");
+    }
   }
 
   @override
@@ -87,27 +65,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToAdd,
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add),
       ),
-      body: StreamBuilder(
-        stream: repo.getAllTasks(),
-        builder: (context, AsyncSnapshot<List<Task>> asyncData) {
-          if (asyncData.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (asyncData.hasData) {
-            final tasks = asyncData.data ?? [];
-            return ListView.builder(
-              itemCount: tasks.length,
-              itemBuilder: (context, index) => TaskItem(
-                task: tasks[index],
-                onClickItem: (task) => _navigateToUpdate(task.docId!),
-                onDelete: (task) => _deleteTask(task),
-              ),
-            );
-          } else {
-            return Center(child: Text(asyncData.error.toString()));
-          }
-        },
+      body: ListView.builder(
+        itemCount: tasks.length,
+        itemBuilder: (_, index) => TaskItem(
+          task: tasks[index],
+          onClickItem: (task) => _navigateToUpdate(task.id),
+          onPressDelete: (task) => _onDelete(task.id),
+        ),
       ),
     );
   }
@@ -118,37 +84,34 @@ class TaskItem extends StatelessWidget {
     super.key,
     required this.task,
     required this.onClickItem,
-    required this.onDelete,
+    required this.onPressDelete,
   });
   final Task task;
   final Function(Task) onClickItem;
-  final Function(Task) onDelete;
+  final Function(Task) onPressDelete;
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      // () => to do async function
       onTap: () => onClickItem(task),
       child: Card(
         margin: const EdgeInsets.all(10.0),
         child: Container(
           margin: EdgeInsets.all(10.0),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(task.title),
                   SizedBox(height: 10.0),
                   Text(task.desc),
                 ],
               ),
+              // IconButton() accepts Icon() for icon field
               IconButton(
-                // () => to do async function again lmao
-                onPressed: () => onDelete(task),
-                icon: Icon(delete),
-                color: Colors.red,
-                tooltip: "Delete task",
+                onPressed: () => onPressDelete(task),
+                icon: deleteIcon,
               ),
             ],
           ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_1/data/model/task.dart';
 import 'package:flutter_app_1/data/repo/task_repo_fake_impl.dart';
-import 'package:flutter_app_1/data/repo/task_repo_fire_impl.dart';
+import 'package:flutter_app_1/data/repo/task_repo_sqlite.dart';
 import 'package:go_router/go_router.dart';
 
 class AddTaskScreen extends StatefulWidget {
@@ -12,7 +12,7 @@ class AddTaskScreen extends StatefulWidget {
 }
 
 class _AddTaskScreenState extends State<AddTaskScreen> {
-  final repo = TaskRepoFireImpl();
+  final repo = TaskRepoSqlite();
   String _title = "", _desc = "";
   String? _titleError, _descError;
 
@@ -46,7 +46,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
 
     final task = Task(title: _title, desc: _desc);
-    await repo.addTask(task);
+    await repo.createTask(task);
     context.pop(true);
   }
 
